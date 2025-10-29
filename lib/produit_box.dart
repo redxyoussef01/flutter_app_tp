@@ -1,61 +1,95 @@
-// Add this import at the top of the file
+// lib/produit_box.dart
+
+import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:flutter/material.dart'; // (You should already have this)
+import 'produit.dart';
+import 'produit_detail.dart'; // Importe le nouvel écran de détail
 
 class ProduitBox extends StatelessWidget {
-  final String nomProduit;
-  final bool selProduit;
+  final Produit produit; // Accepte un objet Produit
   final Function(bool?)? onChanged;
+  final Function(BuildContext)? delProduit;
 
-  // 1. Add the new delProduit attribute [cite: 198, 199]
-  final Function(BuildContext context)? delProduit;
-
-  // 2. Update the constructor to include delProduit [cite: 200, 205]
   const ProduitBox({
-    super.key, // [cite: 201]
-    required this.nomProduit, // [cite: 202]
-    this.selProduit = false, // [cite: 203]
-    this.onChanged, // [cite: 204]
-    this.delProduit, // [cite: 205]
+    super.key,
+    required this.produit, // Changé
+    this.onChanged,
+    this.delProduit,
   });
 
-  // 3. Replace the entire 'build' method with this new version [cite: 226]
   @override
   Widget build(BuildContext context) {
     return Padding(
-      // [cite: 227]
-      padding: const EdgeInsets.all(10.0), // [cite: 228]
+      padding: const EdgeInsets.all(10.0),
       child: Slidable(
-        // [cite: 197, 228]
+        // ... (ActionPane pour la suppression, comme dans l'atelier 1)
         endActionPane: ActionPane(
-          // [cite: 207, 211, 229]
-          motion: const StretchMotion(), // [cite: 212, 231]
+          motion: const StretchMotion(),
           children: [
-            // [cite: 213, 232]
             SlidableAction(
-              // [cite: 214, 233]
-              onPressed: delProduit, // [cite: 215, 235]
-              icon: Icons.delete, // [cite: 216, 236]
-              backgroundColor: Colors.red, // [cite: 217, 237]
-              borderRadius: BorderRadius.circular(45), // [cite: 238]
+              onPressed: delProduit,
+              icon: Icons.delete,
+              backgroundColor: Colors.red,
+              borderRadius: BorderRadius.circular(45),
             ),
           ],
         ),
-        child: Container(
-          // [cite: 239]
-          decoration: BoxDecoration(
-            // [cite: 240]
-            color: Colors.yellow, // [cite: 241]
-            borderRadius: BorderRadius.circular(45), // [cite: 242]
-          ),
-          height: 120, // [cite: 243]
-          child: Row(
-            // [cite: 244]
-            children: [
-              // [cite: 245]
-              Checkbox(value: selProduit, onChanged: onChanged), // [cite: 246]
-              Text(nomProduit), // [cite: 246]
-            ],
+        // Le GestureDetector gère le clic pour les détails
+        child: GestureDetector(
+          onTap: () {
+            // Navigation vers la page de détail
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProduitDetailScreen(produit: produit),
+              ),
+            );
+          },
+          child: Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: Colors.yellow, // Garde le style de l'atelier 1
+              borderRadius: BorderRadius.circular(45),
+            ),
+            child: Row(
+              children: [
+                // Affiche la photo
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  // ClipRRect pour arrondir les coins de l'image
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(35.0),
+                    child: Image.network(
+                      produit.photo,
+                      width: 100,
+                      height: 100,
+                      fit: BoxFit.cover,
+                      // Gestion des erreurs de chargement d'image
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 100,
+                        height: 100,
+                        color: Colors.grey,
+                        child: Icon(Icons.broken_image, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+                // Expanded pour que le texte prenne la place restante
+                Expanded(
+                  child: Text(
+                    produit.libelle, // Affiche le libellé
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                // Checkbox pour la sélection
+                Checkbox(
+                  value:
+                      produit.estSelectionne, // Utilise la propriété de l'objet
+                  onChanged: onChanged,
+                ),
+                const SizedBox(width: 10), // Un peu d'espace
+              ],
+            ),
           ),
         ),
       ),

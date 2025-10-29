@@ -1,13 +1,9 @@
-import 'package:flutter/material.dart';
-import 'produit_box.dart';
-import 'add_produit.dart';
+// lib/produits_list.dart
 
-List listProduits = [
-  ["Produit 1", false],
-  ["Produit 2", false],
-  ["Produit 3", false],
-  ["Produit 4", false],
-];
+import 'package:flutter/material.dart';
+import 'add_produit.dart'; // Modifié
+import 'produit.dart';
+import 'produit_box.dart';
 
 class ProduitsList extends StatefulWidget {
   const ProduitsList({super.key});
@@ -17,76 +13,120 @@ class ProduitsList extends StatefulWidget {
 }
 
 class _ProduitsListState extends State<ProduitsList> {
-  late final TextEditingController nomController;
-  void cancelSave() {
-    nomController.clear();
-    Navigator.of(context).pop();
-  }
+  // Contrôleurs pour le dialogue d'ajout
+  final _libelleController = TextEditingController();
+  final _descController = TextEditingController();
+  final _prixController = TextEditingController();
+  final _photoController = TextEditingController();
 
-  void delProduit(int index) {
-    // [cite: 248]
+  // Liste d'objets de type Produit
+  List<Produit> listeProduits = [
+    Produit(
+      libelle: "1 Produit",
+      description: "Description du produit 1",
+      prix: 10.99,
+      photo: "https://via.placeholder.com/150/FF0000/FFFFFF?Text=Produit1",
+    ),
+    Produit(
+      libelle: "2 Produit",
+      description: "Description du produit 2",
+      prix: 12.50,
+      photo: "https://via.placeholder.com/150/00FF00/FFFFFF?Text=Produit2",
+      estSelectionne: true,
+    ), // L'ancien 'true' [cite: 61]
+    Produit(
+      libelle: "3 Produit",
+      description: "Description du produit 3",
+      prix: 8.75,
+      photo: "https://via.placeholder.com/150/0000FF/FFFFFF?Text=Produit3",
+    ),
+  ];
+
+  // Met à jour la sélection du produit
+  void onChanged(bool? value, int index) {
     setState(() {
-      // [cite: 249]
-      listProduits.removeAt(index); // [cite: 250]
+      listeProduits[index].estSelectionne = value ?? false;
     });
   }
 
-  @override
-  void initState() {
-    super.initState();
-    nomController = TextEditingController();
+  // Supprime un produit de la liste
+  void delProduit(int index) {
+    setState(() {
+      listeProduits.removeAt(index);
+    });
   }
 
+  // Ouvre le dialogue d'ajout de produit
+  void addProduit() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AddProduit(
+          libelleController: _libelleController,
+          descController: _descController,
+          prixController: _prixController,
+          photoController: _photoController,
+          onAdd: saveProduit,
+          onCancel: () => Navigator.of(context).pop(),
+        );
+      },
+    );
+  }
+
+  // Enregistre le nouveau produit
+  void saveProduit() {
+    setState(() {
+      // Crée un nouvel objet Produit
+      listeProduits.add(
+        Produit(
+          libelle: _libelleController.text,
+          description: _descController.text,
+          prix:
+              double.tryParse(_prixController.text) ??
+              0.0, // Gère les erreurs de saisie
+          photo: _photoController.text.isNotEmpty
+              ? _photoController.text
+              : "https://via.placeholder.com/150/CCCCCC/FFFFFF?Text=Nouveau", // Image par défaut
+        ),
+      );
+
+      // Vide les contrôleurs
+      _libelleController.clear();
+      _descController.clear();
+      _prixController.clear();
+      _photoController.clear();
+    });
+    Navigator.of(context).pop(); // Ferme le dialogue
+  }
+
+  // N'oubliez pas de disposer les contrôleurs
   @override
   void dispose() {
-    nomController.dispose();
+    _libelleController.dispose();
+    _descController.dispose();
+    _prixController.dispose();
+    _photoController.dispose();
     super.dispose();
-  }
-
-  void onChanged(bool? valeur, int index) {
-    setState(() {
-      listProduits[index][1] = valeur;
-    });
-  }
-
-  void saveProduits() {
-    setState(() {
-      listProduits.add([nomController.text, false]);
-      nomController.clear();
-      Navigator.of(context).pop();
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Produits')),
+      appBar: AppBar(title: const Text("Produits")),
+      // Bouton flottant pour ajouter
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (context) {
-              return AddProduit(
-                nomController: nomController,
-                onAdd: saveProduits,
-                onCancel: cancelSave,
-              );
-            },
-          );
-        },
-        // Action pour ajouter un produit
-        child: Icon(Icons.add),
+        onPressed: addProduit,
+        child: const Icon(Icons.add),
       ),
+      // Corps avec la ListView
       body: ListView.builder(
-        itemCount: listProduits.length,
+        itemCount: listeProduits.length,
         itemBuilder: (context, index) {
-          return Card(
-            child: ProduitBox(
-              nomProduit: listProduits[index][0],
-              selProduit: listProduits[index][1],
-              onChanged: (valeur) => onChanged(valeur, index),
-              delProduit: (context) => delProduit(index),
-            ),
+          final produit = listeProduits[index]; // Récupère l'objet produit
+          return ProduitBox(
+            produit: produit, // Passe l'objet Produit entier
+            onChanged: (value) => onChanged(value, index),
+            delProduit: (context) => delProduit(index),
           );
         },
       ),
